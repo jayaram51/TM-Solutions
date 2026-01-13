@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TM Solutions | Natural Cleaning Products</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDKs (logic in PART 2) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', serif;
+    }
+
+    body {
+      background-color: #f9fafb;
+    }
+
+    /* BUTTON */
+    .btn-primary {
+      background: linear-gradient(135deg, #2d5a27, #4a7c43);
+      color: white;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    /* CART */
+    .cart-sidebar {
+      transform: translateX(100%);
+      transition: transform 0.4s ease;
+    }
+
+    .cart-sidebar.open {
+      transform: translateX(0);
+    }
+
+    .cart-overlay {
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.3s;
+    }
+
+    .cart-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade {
+      animation: fadeUp 0.8s ease forwards;
+    }
+  </style>
+</head>
+
+<body class="h-full overflow-auto">
+
+<!-- ================= CART OVERLAY ================= -->
+<div id="cart-overlay"
+     class="cart-overlay fixed inset-0 bg-black/50 z-40">
+</div>
+
+<!-- ================= CART SIDEBAR ================= -->
+<div id="cart-sidebar"
+     class="cart-sidebar fixed right-0 top-0 h-full w-full max-w-md bg-white z-50 shadow-2xl flex flex-col">
+
+  <div class="p-6 border-b flex justify-between items-center">
+    <h2 class="text-2xl font-bold">Your Cart</h2>
+    <button id="close-cart" class="text-xl">✕</button>
+  </div>
+
+  <div id="cart-items" class="flex-1 overflow-auto p-6">
+    <!-- Cart items injected via JS -->
+  </div>
+
+  <div class="p-6 border-t bg-gray-50">
+    <div class="flex justify-between mb-4">
+      <span class="text-lg">Subtotal</span>
+      <span id="cart-total" class="text-xl font-bold">₹ 0</span>
+    </div>
+    <button id="checkout-btn"
+            class="btn-primary w-full py-4 rounded-xl text-lg font-semibold"
+            disabled>
+      Proceed to Checkout
+    </button>
+  </div>
+</div>
+
+<!-- ================= PHONE MODAL ================= -->
+<div id="phone-modal"
+     class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+
+  <div class="bg-white rounded-xl p-6 w-full max-w-sm">
+    <h3 class="text-xl font-bold mb-4">Enter Phone Number</h3>
+
+    <input id="user-phone"
+           type="tel"
+           placeholder="Enter phone number"
+           class="w-full border px-4 py-3 rounded-lg mb-4">
+
+    <div class="flex gap-3">
+      <button id="cancel-phone"
+              class="w-1/2 py-2 bg-gray-200 rounded-lg">
+        Cancel
+      </button>
+
+      <button id="submit-order"
+              class="w-1/2 py-2 bg-green-600 text-white rounded-lg">
+        Submit
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= NAVBAR ================= -->
+<nav class="fixed top-0 w-full bg-white shadow z-30">
+  <div class="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+    <h1 class="text-2xl font-bold text-green-700 " >TM Solutions</h1>
+
+    <button id="open-cart"
+            class="relative bg-green-50 px-4 py-2 rounded-full">
+      🛒 Cart
+      <span id="cart-count"
+            class="ml-1 font-bold text-green-700">0</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<section class="pt-28 pb-20 bg-green-50">
+  <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+
+    <!-- LEFT CONTENT -->
+    <div class="text-center lg:text-left">
+      <h1 class="font-display text-5xl font-bold mb-6 animate-fade">
+        Professional Clean,<br>
+        <span class="text-green-700">Powered by Nature</span>
+      </h1>
+
+      <p class="text-gray-600 text-xl mb-8 max-w-xl lg:max-w-none">
+        Non-toxic, eco-friendly cleaning products that care for your family and planet.
+      </p>
+
+      <a href="#products"
+         class="btn-primary inline-block px-10 py-4 rounded-xl text-lg">
+        Shop Products
+      </a>
+    </div>
+
+    <!-- RIGHT IMAGE -->
+    <div class="flex justify-center lg:justify-end">
+      <img src="./logo.jpg"
+           alt="TM Solutions Logo"
+           class="w-72 h-72 object-contain animate-fade">
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ================= BENEFITS ================= -->
+<section class="py-20 bg-white">
+  <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-8 text-center">
+
+    <div class="p-6 shadow rounded-xl">
+      🌱
+      <h3 class="font-semibold mt-3">Plant Based</h3>
+      <p class="text-gray-500">Natural ingredients</p>
+    </div>
+
+    <div class="p-6 shadow rounded-xl">
+      👶
+      <h3 class="font-semibold mt-3">Kid Safe</h3>
+      <p class="text-gray-500">Non-toxic formula</p>
+    </div>
+
+    <div class="p-6 shadow rounded-xl">
+      ♻️
+      <h3 class="font-semibold mt-3">Eco Friendly</h3>
+      <p class="text-gray-500">Recyclable packaging</p>
+    </div>
+
+    <div class="p-6 shadow rounded-xl">
+      ⭐
+      <h3 class="font-semibold mt-3">Trusted</h3>
+      <p class="text-gray-500">Quality assured</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= PRODUCTS ================= -->
+<section id="products" class="py-20 bg-gray-100">
+  <div class="max-w-7xl mx-auto px-6">
+    <h2 class="text-4xl font-bold text-center mb-12">
+      Featured Products
+    </h2>
+
+    <div id="product-grid"
+         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      <!-- Products injected via JS -->
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer class="bg-gray-900 text-white py-16">
+  <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-3 gap-10">
+
+    <div>
+      <h3 class="text-2xl font-bold mb-3">TM Solutions</h3>
+      <p class="text-gray-400">
+        Safe. Effective. Natural.
+      </p>
+    </div>
+
+    <div>
+      <h4 class="font-semibold mb-3">Support</h4>
+      <p class="text-gray-400">FAQ</p>
+      <p class="text-gray-400">Shipping</p>
+      <p class="text-gray-400">Returns</p>
+    </div>
+
+    <div>
+      <h4 class="font-semibold mb-3">Contact</h4>
+      <p class="text-gray-400">📞 +91 98765 43210</p>
+    </div>
+
+  </div>
+
+  <div class="border-t border-gray-800 mt-10 pt-6 text-center text-gray-500">
+    © 2024 TM Solutions. All rights reserved.
+  </div>
+</footer>
+
+<!-- ================= PART 2 STARTS BELOW THIS ================= -->
+<!-- DO NOT ADD ANYTHING HERE YET -->
+
+<script>
+/* =========================================================
+   FIREBASE INITIALIZATION
+   ========================================================= */
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDgRxgv0f06BHgzWvaGCAylNU2gNtM47Ag",
+  authDomain: "tmsolutions-571dc.firebaseapp.com",
+  databaseURL: "https://tmsolutions-571dc-default-rtdb.firebaseio.com",
+  projectId: "tmsolutions-571dc",
+  storageBucket: "tmsolutions-571dc.firebasestorage.app",
+  messagingSenderId: "621001055284",
+  appId: "1:621001055284:web:bcb0fba3d593b99b003e61",
+  measurementId: "G-VVVX7DM162"
+};
+
+
+firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
+
+/* =========================================================
+   PRODUCT DATA
+   ========================================================= */
+
+const products = [
+  {
+    id: 1,
+    name: "Detergent Powder",
+    image: "./detergentpowder.png",
+    category: "Laundry",
+    packs: [
+      { size: "500 g", price: 99 },
+      { size: "1 kg", price: 199 },
+      { size: "5 kg", price: 899 }
+    ]
+  },
+  {
+    id: 2,
+    name: "Floor Cleaner",
+    image: "./floor-cleaner.png",
+    category: "Floor",
+    packs: [
+      { size: "500 ml", price: 79 },
+      { size: "1 L", price: 149 },
+      { size: "5 L", price: 649 }
+    ]
+  },
+  {
+    id: 3,
+    name: "Toilet Cleaner",
+    image: "./toilet-cleaner.png",
+    category: "Bathroom",
+    packs: [
+      { size: "500 ml", price: 69 },
+      { size: "1 L", price: 129 }
+    ]
+  },
+  {
+    id: 4,
+    name: "Fabric Conditioner",
+    image: "./fabric-conditioner.png",
+    category: "Laundry",
+    packs: [
+      { size: "500 ml", price: 89 },
+      { size: "1 L", price: 179 }
+    ]
+  },
+  {
+    id: 5,
+    name: "Detergent Liquid",
+    image: "./detergent liquid.png",
+    category: "Laundry",
+    packs: [
+      { size: "1 L", price: 179 },
+      { size: "5 L", price: 799 }
+    ]
+  },
+  {
+    id: 6,
+    name: "Phenyl Solution",
+    image: "./pheynl solution.png",
+    category: "Floor",
+    packs: [
+      { size: "500 ml", price: 49 },
+      { size: "1 L", price: 99 },
+      { size: "5 L", price: 399 }
+    ]
+  }
+];
+
+
+/* =========================================================
+   CART STATE
+   ========================================================= */
+
+let cart = [];
+
+/* =========================================================
+   DOM REFERENCES
+   ========================================================= */
+
+const productGrid   = document.getElementById("product-grid");
+const cartSidebar   = document.getElementById("cart-sidebar");
+const cartOverlay   = document.getElementById("cart-overlay");
+const cartItemsEl   = document.getElementById("cart-items");
+const cartTotalEl   = document.getElementById("cart-total");
+const cartCountEl   = document.getElementById("cart-count");
+const checkoutBtn   = document.getElementById("checkout-btn");
+
+const openCartBtn   = document.getElementById("open-cart");
+const closeCartBtn  = document.getElementById("close-cart");
+
+const phoneModal    = document.getElementById("phone-modal");
+const cancelPhone   = document.getElementById("cancel-phone");
+const submitOrderBtn= document.getElementById("submit-order");
+const phoneInput    = document.getElementById("user-phone");
+
+/* =========================================================
+   RENDER PRODUCTS
+   ========================================================= */
+
+function renderProducts() {
+  productGrid.innerHTML = "";
+
+  products.forEach(product => {
+
+    const options = product.packs.map(
+      p => `<option value="${p.price}">${p.size} - ₹${p.price}</option>`
+    ).join("");
+
+    const card = document.createElement("div");
+    card.className = "bg-white rounded-xl shadow p-6 text-center";
+
+    card.innerHTML = `
+      <img src="${product.image}"
+           class="h-40 mx-auto object-contain mb-4">
+
+      <span class="text-sm text-green-600">${product.category}</span>
+      <h3 class="text-xl font-bold mt-1">${product.name}</h3>
+
+      <select id="pack-${product.id}"
+              class="w-full border rounded-lg p-2 mt-3"
+              onchange="updateDisplayedPrice(${product.id})">
+        ${options}
+      </select>
+
+      <p id="price-${product.id}"
+         class="text-lg font-semibold mt-2 text-gray-700">
+        ₹${product.packs[0].price}
+      </p>
+
+      <button class="btn-primary px-4 py-2 rounded-lg w-full mt-3"
+              onclick="addToCart(${product.id})">
+        Add to Cart
+      </button>
+    `;
+
+    productGrid.appendChild(card);
+  });
+}
+
+function updateDisplayedPrice(productId) {
+  const select = document.getElementById(`pack-${productId}`);
+  const priceEl = document.getElementById(`price-${productId}`);
+  priceEl.textContent = `₹${select.value}`;
+}
+
+
+/* =========================================================
+   CART FUNCTIONS
+   ========================================================= */
+
+function addToCart(productId) {
+  const product = products.find(p => p.id === productId);
+  const packSelect = document.getElementById(`pack-${productId}`);
+
+  const selectedPrice = Number(packSelect.value);
+  const selectedSize = packSelect.options[packSelect.selectedIndex].text.split(" - ")[0];
+
+  const existing = cart.find(
+    item => item.id === productId && item.size === selectedSize
+  );
+
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    cart.push({
+      id: product.id,
+      name: product.name,
+      image: product.image,
+      size: selectedSize,
+      price: selectedPrice,
+      quantity: 1
+    });
+  }
+
+  updateCartUI();
+  openCart();
+}
+
+
+function removeFromCart(productId) {
+  cart = cart.filter(item => item.id !== productId);
+  updateCartUI();
+}
+
+function updateQuantity(productId, change) {
+  const item = cart.find(i => i.id === productId);
+  if (!item) return;
+
+  item.quantity += change;
+
+  if (item.quantity <= 0) {
+    removeFromCart(productId);
+  } else {
+    updateCartUI();
+  }
+}
+
+/* =========================================================
+   UPDATE CART UI
+   ========================================================= */
+
+function updateCartUI() {
+  cartItemsEl.innerHTML = "";
+
+  let total = 0;
+  let count = 0;
+
+  if (cart.length === 0) {
+    cartItemsEl.innerHTML = `
+      <div class="text-center py-12 text-gray-500">
+        Your cart is empty
+      </div>
+    `;
+  }
+
+  cart.forEach(item => {
+    total += item.price * item.quantity;
+    count += item.quantity;
+
+    const row = document.createElement("div");
+    row.className = "flex items-center justify-between mb-4 bg-gray-50 p-3 rounded-lg";
+
+    row.innerHTML = `
+      <div>
+        <h4 class="font-semibold">${item.name}</h4>
+<p class="text-sm text-gray-500">${item.size}</p>
+
+        <p class="text-green-600">₹${item.price}</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="updateQuantity(${item.id}, -1)"
+                class="px-2 py-1 bg-gray-200 rounded">−</button>
+
+        <span class="font-bold">${item.quantity}</span>
+
+        <button onclick="updateQuantity(${item.id}, 1)"
+                class="px-2 py-1 bg-gray-200 rounded">+</button>
+      </div>
+
+      <button onclick="removeFromCart(${item.id})"
+              class="text-red-500 font-bold">✕</button>
+    `;
+
+    cartItemsEl.appendChild(row);
+  });
+
+  cartTotalEl.textContent = `₹${total}`;
+  cartCountEl.textContent = count;
+  checkoutBtn.disabled = cart.length === 0;
+}
+
+/* =========================================================
+   CART OPEN / CLOSE
+   ========================================================= */
+
+function openCart() {
+  cartSidebar.classList.add("open");
+  cartOverlay.classList.add("open");
+}
+
+function closeCart() {
+  cartSidebar.classList.remove("open");
+  cartOverlay.classList.remove("open");
+}
+
+/* =========================================================
+   PHONE MODAL
+   ========================================================= */
+
+function openPhoneModal() {
+  phoneModal.classList.remove("hidden");
+}
+
+function closePhoneModal() {
+  phoneModal.classList.add("hidden");
+  phoneInput.value = "";
+}
+
+/* =========================================================
+   ORDER SUBMISSION
+   ========================================================= */
+
+function submitOrder() {
+  const phone = phoneInput.value.trim();
+
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    alert("Please enter a valid Indian phone number");
+    return;
+  }
+
+  const orderData = {
+    phone: phone,
+    items: cart,
+    total: cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    createdAt: new Date().toISOString()
+  };
+
+  database.ref("orders").push(orderData)
+    .then(() => {
+      alert("✅ Order placed successfully!");
+
+      cart = [];
+      updateCartUI();
+      closePhoneModal();
+      closeCart();
+    })
+    .catch(error => {
+      console.error(error);
+      alert("❌ Failed to place order");
+    });
+}
+
+/* =========================================================
+   EVENT LISTENERS
+   ========================================================= */
+
+openCartBtn.addEventListener("click", openCart);
+closeCartBtn.addEventListener("click", closeCart);
+cartOverlay.addEventListener("click", closeCart);
+
+checkoutBtn.addEventListener("click", openPhoneModal);
+cancelPhone.addEventListener("click", closePhoneModal);
+submitOrderBtn.addEventListener("click", submitOrder);
+
+/* =========================================================
+   INIT
+   ========================================================= */
+
+renderProducts();
+updateCartUI();
+</script>
+
+
+</body>
+</html>
